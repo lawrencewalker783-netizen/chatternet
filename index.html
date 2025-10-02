@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>ChatterNet — 6-digit ID chat</title>
+<link rel="icon" href="data:," />
+<style>
+  :root{
+    --bg1:#071017; --bg2:#0b1220; --card:#0f1720;
+    --accent1:#ffd200; --accent2:#ff6a00; --muted:#90a4ae;
+  }
+  *{box-sizing:border-box}
+  body{margin:0; min-height:100vh; font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial;
+       background: linear-gradient(135deg,var(--bg1), #04202a); color:#eaf2f7; display:flex; align-items:center; justify-content:center;}
+  .app{width:100%;max-width:1200px;height:86vh;padding:18px;display:grid;grid-template-columns:320px 1fr 320px;gap:16px;}
+  .panel{background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); border-radius:12px; padding:14px; box-shadow:0 10px 40px rgba(0,0,0,0.6);backdrop-filter: blur(6px);}
+  .brand{font-weight:800;color:var(--accent1);font-size:20px}
+  .small{font-size:13px;color:var(--muted)}
+  .avatar{width:64px;height:64px;border-radius:12px;background:linear-gradient(45deg,#07161a,#0b1b1f);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:26px;color:var(--muted)}
+  .input{width:100%;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.03);background:#061118;color:inherit;margin:8px 0}
+  .btn{padding:10px 12px;border-radius:10px;border:none;background:linear-gradient(90deg,var(--accent1),var(--accent2));color:#111;font-weight:700;cursor:pointer}
+  .btn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.04);color:var(--accent1)}
+  .contacts{display:flex;flex-direction:column;gap:8px;max-height:52vh;overflow:auto;padding-right:6px}
+  .contact{display:flex;gap:10px;align-items:center;padding:8px;border-radius:8px;cursor:pointer}
+  .contact:hover{background:rgba(255,255,255,0.02)}
+  .chat{display:flex;flex-direction:column;height:72vh}
+  .chat-top{display:flex;align-items:center;justify-content:space-between;padding:8px;border-bottom:1px solid rgba(255,255,255,0.02)}
+  .messages{flex:1;padding:12px;overflow:auto;display:flex;flex-direction:column;gap:8px;background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.005))}
+  .msg{max-width:70%;padding:10px;border-radius:10px;background:rgba(255,255,255,0.03);word-break:break-word}
+  .msg.me{align-self:flex-end;background:linear-gradient(90deg,var(--accent1),var(--accent2));color:#111}
+  .chat-input{display:flex;gap:8px;padding:10px;border-top:1px solid rgba(255,255,255,0.02)}
+  .emoji{padding:6px;border-radius:8px;background:linear-gradient(90deg,var(--accent1),var(--accent2));border:none;cursor:pointer}
+  .idbox{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,0.02);padding:8px;border-radius:10px}
+  @media (max-width:1100px){ .app{grid-template-columns:1fr;grid-template-rows:auto 1fr auto;height:96vh} }
+</style>
+</head>
+<body>
+  <div class="app">
+
+    <!-- LEFT: Profile & Contacts -->
+    <div class="panel">
+      <div style="display:flex;align-items:center;gap:10px">
+        <div class="brand">ChatterNet</div>
+        <div style="margin-left:auto" class="small">No phone numbers • 6-digit IDs</div>
+      </div>
+
+      <hr style="border:none;border-top:1px solid rgba(255,255,255,0.03);margin:12px 0">
+
+      <!-- Profile -->
+      <div style="display:flex;gap:12px;align-items:center;margin-bottom:12px">
+        <div id="profileAvatar" class="avatar">?</div>
+        <div style="flex:1">
+          <div id="profileName" style="font-weight:800">—</div>
+          <div id="profileId" class="small">ID: — — — — — —</div>
+        </div>
+      </div>
+
+      <label class="small">Username</label>
+      <input id="username" class="input" placeholder="Choose a username (max 30)">
+      <div style="display:flex;gap:8px">
+        <div id="uploadBtn" class="btn ghost" style="flex:1">Upload avatar</div>
+        <button id="createBtn" class="btn" style="width:120px">Create</button>
+      </div>
+
+      <div id="status" class="small" style="margin-top:8px;color:var(--muted)">Demo/local mode. Add Firebase config for full multi-user.</div>
+
+      <hr style="margin:12px 0;border:none;border-top:1px solid rgba(255,255,255,0.03)">
+
+      <label class="small">Add contact (6-digit ID)</label>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <input id="addId" class="input" placeholder="e.g. 042915" style="flex:1">
+        <button id="addBtn" class="btn">Add</button>
+      </div>
+
+      <div style="margin-top:10px" class="small">Contacts</div>
+      <div id="contacts" class="contacts"></div>
+    </div>
+
+    <!-- CENTER: Chat + Calls -->
+    <div class="panel">
+      <div class="chat">
+        <div class="chat-top">
+          <div id="chatHeader" style="font-weight:700">Select a contact</div>
+          <div>
+            <button id="callAudio" class="btn ghost" disabled>Call</button>
+            <button id="callVideo" class="btn" disabled>Video</button>
+          </div>
+        </div>
+
+        <div id="messages" class="messages"></div>
+
+        <div class="chat-input">
+          <button id="emojiBtn" class="emoji">😊</button>
+          <input id="chatText" class="input" placeholder="Type a message..." style="flex:1">
+          <button id="sendBtn" class="btn">Send</button>
+        </div>
+
+        <div style="display:flex;gap:8px;justify-content:center;margin-top:8px">
+          <button id="toggleCam" class="btn ghost">Camera Off</button>
+          <button id="toggleMic" class="btn ghost">Mic Off</button>
+          <button id="leaveBtn" class="btn ghost" style="color:var(--accent1)">Leave</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: Info & quick actions -->
+    <div class="panel">
+      <div class="small">Your 6-digit ID</div>
+      <div style="margin-top:8px" class="idbox">
+        <div id="idCode" style="font-weight:800;letter-spacing:3px">— — — — — —</div>
+        <button id="copyId" class="btn ghost" style="margin-left:auto">Copy</button>
+      </div>
+
+      <div style="margin-top:12px" class="small">Active presence</div>
+      <div id="presence" class="small" style="margin-top:8px;color:var(--muted)">—</div>
+
+      <hr style="margin:12px 0;border:none;border-top:1px solid rgba(255,255,255,0.03)">
+
+      <div class="small">Quick emojis</div>
+      <div id="quick" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"></div>
+
+      <div style="height:12px"></div>
+      <div class="small muted">Tips: Add contacts by ID. Click contact to open 1:1 chat. Allow camera/mic for calls.</div>
+    </div>
+
+  </div>
+
+  <!-- External libraries -->
+  <script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"></script>
+
+  <!-- Firebase compat (easy to use) -->
+  <script src="https://www.gstatic.com/firebasejs/9.24.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.24.0/firebase-database-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.24.0/firebase-storage-compat.js"></script>
+
+  <script>
+/*
+  ChatterNet — single-file app
+  - Replace FIREBASE_CONFIG below with your Firebase web config to enable global multi-user mode.
+  - If FIREBASE_CONFIG is null, app runs in local/demo mode (data stored in localStorage).
+  - Optional: set PEERJS_HOST to your own PeerJS server for reliable calls.
+*/
+
+// ---------- CONFIG ----------
+const FIREBASE_CONFIG = null; // <-- paste your firebase config object here for full functionality
+const PEERJS_HOST = null;     // e.g. 'your-peerjs-host.com' (null uses public PeerJS defaults)
+const PEERJS_PORT = 443;
+const PEERJS_SECURE = true;
+
+// ---------- Utilities ----------
+const $ = id => document.getElementById(id);
+const rand = (min,max)=>Math.floor(Math.random()*(max-min+1))+min;
+const pad6 = n => String(n).padStart(6,'0');
+
+// ---------- STATE ----------
+let ENABLE_FIREBASE = !!FIREBASE_CONFIG;
+let firebaseApp=null, db=null, storage=null;
+let localUser=null; // {id, username, avatar}
+let contacts = {};  // id -> user
+let currentChat = null; // id
+let peer = null, localStream = null;
+let micOn = true, camOn = true;
+
+// ---------- UI helpers ----------
+function showStatus(msg){ $('status').textContent = msg; }
+function setProfile(name, id, avatar){
+  $('profileName').textContent = name || '—';
+  $('profileId').textContent = 'ID: ' + (id || '— — — — — —');
+  $('idCode').textContent = id || '— — — — — —';
+  const a = $('profileAvatar');
+  if(avatar) a.innerHTML = `<img src="${avatar}" style="width:100%;height:100%;object-fit:cover;border-radius:10px">`;
+  else a.textContent = name ? name.charAt(0).toUpperCase() : '?';
+}
+
+// quick emojis
+const emojiList = ['😀','😂','😍','👍','🎉','😮','😢','🔥','🤯','😎'];
+(function(){ const q=$('quick'); emojiList.forEach(e=>{ const b=document.createElement('button'); b.textContent=e; b.className='emoji'; b.onclick=()=>{$('chatText').value+=e;}; q.appendChild(b); }); })();
+
+// ---------- Firebase init ----------
+async function initFirebaseIfNeeded(){
+  if(!ENABLE_FIREBASE) return;
+  if(firebaseApp) return;
+  try{
+    firebaseApp = firebase.initializeApp(FIREBASE_CONFIG);
+    db = firebase.database();
+    storage = firebase.storage();
+    showStatus('Firebase connected');
+  }catch(err){ console.error(err); showStatus('Firebase init failed'); ENABLE_FIREBASE=false;}
+}
+
+// ---------- Unique ID generation ----------
+async function generate6Id(){
+  const gen = ()=>pad6(rand(0,999999));
+  if(!ENABLE_FIREBASE || !db){
+    const taken = JSON.parse(localStorage.getItem('chatternet_users') || '{}');
+    for(let i=0;i<50;i++){ const id=gen(); if(!taken[id]) return id; }
+    return gen();
+  } else {
+    for(let i=0;i<60;i++){
+      const id = gen();
+      const snap = await db.ref('users/'+id).once('value');
+      if(!snap.exists()) return id;
+    }
+    return gen();
+  }
+}
+
+// ---------- Save user ----------
+async function saveUserObject(user){
+  // user: {id, username, avatarDataUrl}
+  if(!ENABLE_FIREBASE || !db){
+    const all = JSON.parse(localStorage.getItem('chatternet_users')||'{}');
+    all[user.id] = user;
+    localStorage.setItem('chatternet_users', JSON.stringify(all));
+    localStorage.setItem('chatternet_current', JSON.stringify(user));
+    return user;
+  } else {
+    // upload avatar
+    let avatarUrl = null;
+    if(user.avatarDataUrl && storage){
+      const blob = dataURLtoBlob(user.avatarDataUrl);
+      const path = `avatars/${user.id}-${Date.now()}.png`;
+      await storage.ref().child(path).put(blob);
+      avatarUrl = await storage.ref().child(path).getDownloadURL();
+    }
+    const obj = { id:user.id, username:user.username, avatar: avatarUrl || null, createdAt: Date.now() };
+    await db.ref('users/'+user.id).set(obj);
+    localStorage.setItem('chatternet_current', JSON.stringify(obj));
+    return obj;
+  }
+}
+function dataURLtoBlob(dataurl){
+  const parts = dataurl.split(','), mime=parts[0].match(/:(.*?);/)[1]; const bstr=atob(parts[1]); let n=bstr.length; const u8=new Uint8Array(n);
+  while(n--) u8[n]=bstr.charCodeAt(n); return new Blob([u8], {type:mime});
+}
+
+// ---------- Avatar upload UI ----------
+let avatarDataUrl=null;
+$('uploadBtn').addEventListener('click', ()=>{
+  const inp = document.createElement('input'); inp.type='file'; inp.accept='image/*'; inp.onchange = e=>{ const f=e.target.files[0]; if(f) readAvatar(f); }; inp.click();
+});
+function readAvatar(file){
+  if(!file.type.startsWith('image/')) return alert('Pick an image file');
+  if(file.size > 2*1024*1024 && !confirm('Image > 2MB — continue?')) return;
+  const r = new FileReader();
+  r.onload = ()=>{ avatarDataUrl = r.result; $('profileAvatar').innerHTML = `<img src="${avatarDataUrl}" style="width:100%;height:100%;object-fit:cover;border-radius:10px">`; };
+  r.readAsDataURL(file);
+}
+
+// ---------- Create account (UI) ----------
+$('createBtn').addEventListener('click', async ()=>{
+  const name = $('username').value.trim();
+  if(!name) return alert('Enter a username');
+  $('createBtn').disabled = true; $('createBtn').textContent = 'Creating...';
+  try{
+    if(ENABLE_FIREBASE) await initFirebaseIfNeeded();
+    const id = await generate6Id();
+    const saved = await saveUserObject({ id, username: name, avatarDataUrl });
+    localUser = saved;
+    setProfile(localUser.username, localUser.id, localUser.avatar || avatarDataUrl);
+    showStatus('Account created: ' + localUser.id);
+    await afterLoginInit();
+  }catch(err){ console.error(err); alert('Create failed: '+err.message); }
+  $('createBtn').disabled = false; $('createBtn').textContent='Create';
+});
+
+// demo restore on load
+window.addEventListener('load', async ()=>{
+  const cur = localStorage.getItem('chatternet_current');
+  if(cur){ localUser = JSON.parse(cur); setProfile(localUser.username, localUser.id, localUser.avatar); showStatus('Restored local account'); await afterLoginInit(); }
+  else showStatus('Demo/local mode (no Firebase)');
+});
+
+// ---------- After login init ----------
+async function afterLoginInit(){
+  if(!localUser) return;
+  await initFirebaseIfNeeded();
+  // initialize PeerJS with localUser.id as peer id (video calls)
+  if(peer) try{ peer.destroy(); }catch(e){}
+  peer = PEERJS_HOST ? new Peer(localUser.id, { host: PEERJS_HOST, port: PEERJS_PORT, secure: PEERJS_SECURE }) : new Peer(localUser.id);
+  peer.on('open', id=>console.log('Peer ready',id));
+  peer.on('call', call=>{
+    (async ()=>{
+      if(!localStream) await startMedia();
+      call.answer(localStream);
+      call.on('stream', s=>showRemoteStream(call.peer, s));
+    })();
+  });
+
+  // presence
+  if(ENABLE_FIREBASE && db){
+    await db.ref('presence/'+localUser.id).set(true);
+    db.ref('presence/'+localUser.id).onDisconnect().set(false);
+    db.ref('presence').on('value', snap=>{
+      const v = snap.val()||{}; const online = Object.keys(v).filter(k=>v[k]===true); $('presence').textContent = online.length ? online.join(', ') : '—';
+    });
+  } else {
+    const all = JSON.parse(localStorage.getItem('chatternet_users')||'{}'); $('presence').textContent = Object.keys(all).join(', ') || '—';
+  }
+
+  // load contacts and render
+  await loadContacts();
+
+  // attach UI handlers
+  $('addBtn').addEventListener('click', async ()=>{
+    const id = ($('addId').value||'').trim();
+    if(!/^\d{6}$/.test(id)) return alert('Enter 6-digit ID');
+    if(id === localUser.id) return alert("Can't add yourself");
+    await addContact(id);
+    $('addId').value='';
+  });
+  $('sendBtn').addEventListener('click', sendMessage);
+  $('chatText').addEventListener('keydown', e=>{ if(e.key==='Enter') sendMessage(); });
+  $('emojiBtn').addEventListener('click', ()=> $('chatText').value += '😀');
+  $('copyId').addEventListener('click', ()=> navigator.clipboard.writeText(localUser.id).then(()=>alert('Copied ID: '+localUser.id)));
+  $('toggleMic').addEventListener('click', ()=>{ micOn=!micOn; if(localStream && localStream.getAudioTracks()[0]) localStream.getAudioTracks()[0].enabled = micOn; $('toggleMic').textContent = micOn ? 'Mic Off' : 'Mic On'; });
+  $('toggleCam').addEventListener('click', async ()=>{ camOn = !camOn; if(camOn && !localStream) await startMedia(); if(localStream && localStream.getVideoTracks()[0]) localStream.getVideoTracks()[0].enabled = camOn; $('toggleCam').textContent = camOn ? 'Camera Off':'Camera On'; });
+  $('leaveBtn').addEventListener('click', ()=>doLeave());
+  $('callAudio').addEventListener('click', ()=> initCall(currentChat, false));
+  $('callVideo').addEventListener('click', ()=> initCall(currentChat, true));
+}
+
+// ---------- Contacts ----------
+async function loadContacts(){
+  $('contacts').innerHTML = '';
+  if(ENABLE_FIREBASE && db){
+    const snap = await db.ref('users').once('value'); const all = snap.val()||{};
+    Object.values(all).forEach(u=>{ if(u.id !== localUser.id) { contacts[u.id]=u; renderContact(u); }});
+  } else {
+    const all = JSON.parse(localStorage.getItem('chatternet_users')||'{}');
+    Object.values(all).forEach(u=>{ if(u.id !== (localUser && localUser.id)) { contacts[u.id]=u; renderContact(u); }});
+  }
+}
+async function addContact(id){
+  if(contacts[id]) return alert('Already added');
+  if(ENABLE_FIREBASE && db){
+    const snap = await db.ref('users/'+id).once('value');
+    if(!snap.exists()) return alert('User not found');
+    const u = snap.val(); contacts[id]=u; renderContact(u);
+  } else {
+    const all = JSON.parse(localStorage.getItem('chatternet_users')||'{}');
+    if(!all[id]) return alert('User not found (local demo)');
+    contacts[id]=all[id]; renderContact(all[id]);
+  }
+}
+function renderContact(u){
+  const div = document.createElement('div'); div.className='contact';
+  div.innerHTML = `<div style="width:46px;height:46px;border-radius:10px;overflow:hidden;display:flex;align-items:center;justify-content:center">${ u.avatar ? `<img src="${u.avatar}" style="width:100%;height:100%;object-fit:cover">` : `<div style="font-weight:700">${u.username.charAt(0).toUpperCase()}</div>` }</div>
+    <div style="flex:1"><div style="font-weight:700">${u.username}</div><div class="small">ID: ${u.id}</div></div>`;
+  div.onclick = ()=> openChat(u.id);
+  $('contacts').appendChild(div);
+}
+
+// ---------- Chat rooms ----------
+function roomId(a,b){ const s=[a,b].sort(); return `room_${s[0]}_${s[1]}`; }
+
+async function openChat(id){
+  if(!contacts[id]) { alert('Contact not loaded'); return; }
+  currentChat = id;
+  $('chatHeader').textContent = `Chat with ${contacts[id].username} • ${id}`;
+  $('callAudio').disabled = false; $('callVideo').disabled = false;
+  $('chatText').disabled = false; $('sendBtn').disabled=false;
+  $('messages').innerHTML = '';
+
+  const rid = roomId(localUser.id, id);
+  if(ENABLE_FIREBASE && db){
+    // join members
+    await db.ref(`rooms/${rid}/members/${localUser.id}`).set(true);
+    db.ref(`rooms/${rid}/members/${localUser.id}`).onDisconnect().remove();
+
+    // listen messages
+    db.ref(`rooms/${rid}/messages`).off();
+    db.ref(`rooms/${rid}/messages`).on('child_added', snap=> displayMessage(snap.val()));
+    // monitor members to auto-delete messages when 0
+    db.ref(`rooms/${rid}/members`).on('value', async snap=>{
+      const members = snap.val() || {};
+      if(Object.keys(members).length === 0){
+        await db.ref(`rooms/${rid}/messages`).remove();
+      }
+    });
+  } else {
+    // local mode: read localStorage
+    const msgs = JSON.parse(localStorage.getItem(rid+'_msgs')||'[]');
+    msgs.forEach(m=>displayMessage(m));
+  }
+}
+
+function displayMessage(msg){
+  const d = document.createElement('div'); d.className = 'msg ' + (msg.from===localUser.id ? 'me' : '');
+  const meta = document.createElement('div'); meta.className='small'; meta.style.marginBottom='6px'; meta.textContent = `${msg.fromName || msg.from} • ${new Date(msg.ts).toLocaleTimeString()}`;
+  const body = document.createElement('div'); body.textContent = msg.text;
+  d.appendChild(meta); d.appendChild(body); $('messages').appendChild(d);
+  $('messages').scrollTop = $('messages').scrollHeight;
+}
+
+// ---------- Send message ----------
+async function sendMessage(){
+  const txt = $('chatText').value.trim(); if(!txt || !currentChat) return;
+  const msg = { from: localUser.id, fromName: localUser.username, text: txt, ts: Date.now() };
+  const rid = roomId(localUser.id, currentChat);
+  if(ENABLE_FIREBASE && db){
+    await db.ref(`rooms/${rid}/messages`).push(msg);
+  } else {
+    const key = rid+'_msgs'; const arr = JSON.parse(localStorage.getItem(key)||'[]'); arr.push(msg); localStorage.setItem(key, JSON.stringify(arr));
+    displayMessage(msg);
+  }
+  $('chatText').value='';
+}
+
+// ---------- Presence & leaving ----------
+async function doLeave(){
+  if(!localUser) return;
+  if(ENABLE_FIREBASE && db){
+    await db.ref('presence/'+localUser.id).set(false);
+    // clean rooms where you are member
+    for(const cid of Object.keys(contacts)){
+      const rid = roomId(localUser.id, cid);
+      await db.ref(`rooms/${rid}/members/${localUser.id}`).remove();
+      const snap = await db.ref(`rooms/${rid}/members`).once('value');
+      if(!snap.exists()) await db.ref(`rooms/${rid}/messages`).remove();
+    }
+  } else {
+    // local: clear rooms
+    for(const cid of Object.keys(contacts)){
+      const rid = roomId(localUser.id, cid);
+      localStorage.removeItem(rid+'_msgs');
+    }
+  }
+  if(localStream){ localStream.getTracks().forEach(t=>t.stop()); localStream=null; }
+  if(peer){ try{ peer.destroy(); }catch(e){} peer=null; }
+  alert('You left the app. Refresh to sign in again.');
+}
+
+// ---------- Media & Calls (PeerJS) ----------
+async function startMedia(){
+  if(localStream) return localStream;
+  try{
+    localStream = await navigator.mediaDevices.getUserMedia({ video:true, audio:true });
+    return localStream;
+  }catch(err){ console.warn(err); alert('Camera/mic access required for calls'); throw err; }
+}
+
+function showRemoteStream(peerId, stream){
+  const el = document.createElement('div'); el.style.position='fixed'; el.style.right='18px'; el.style.bottom='18px';
+  el.style.width='260px'; el.style.height='160px'; el.style.zIndex=9999; el.style.borderRadius='12px'; el.style.overflow='hidden'; el.style.boxShadow='0 10px 30px rgba(0,0,0,0.6)';
+  const v = document.createElement('video'); v.srcObject = stream; v.autoplay=true; v.playsInline=true; v.style.width='100%'; v.style.height='100%'; v.style.objectFit='cover';
+  el.appendChild(v); document.body.appendChild(el);
+  setTimeout(()=>{ try{ el.remove(); }catch(e){} }, 1000*60*5);
+}
+
+async function initCall(targetId, wantVideo=true){
+  if(!peer) return alert('Peer not ready');
+  if(!targetId) return alert('Pick a contact');
+  try{
+    if(!localStream) await startMedia();
+    const call = peer.call(targetId, localStream);
+    call.on('stream', s=>showRemoteStream(targetId, s));
+    call.on('close', ()=>console.log('call closed'));
+  }catch(err){ console.error(err); alert('Call failed: '+err.message); }
+}
+
+// ---------- Helpers & restore local contacts ----------
+(function restoreLocal(){
+  const stored = JSON.parse(localStorage.getItem('chatternet_users')||'{}');
+  for(const id in stored){ if(!localUser || stored[id].id !== (localUser && localUser.id)) contacts[id]=stored[id]; }
+  setTimeout(()=>Object.values(contacts).forEach(renderContact), 200);
+})();
+
+</script>
+</body>
+</html>
